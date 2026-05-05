@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Самодиагностика: Контроль и обратная связь</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #dbe3ef;
+      --accent: #2563eb;
+      --accent-soft: #eaf2ff;
+      --ok: #0f766e;
+      --ok-soft: #e8f8f5;
+      --warn: #92400e;
+      --warn-soft: #fff7ed;
+      --danger: #991b1b;
+      --danger-soft: #fef2f2;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    .hero, .card, .result-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    p { margin: 0 0 12px; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #cfe0ff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .section-title {
+      margin: 22px 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .card {
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .q-head {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .q-num {
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    label.option {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 14px 14px 48px;
+      position: relative;
+      cursor: pointer;
+      transition: 0.18s ease;
+      background: #fff;
+    }
+
+    label.option:hover {
+      border-color: #bfd1ee;
+      background: #fbfdff;
+    }
+
+    label.option input {
+      position: absolute;
+      left: 14px;
+      top: 17px;
+      margin: 0;
+      transform: scale(1.1);
+    }
+
+    .option-id {
+      display: inline-block;
+      min-width: 22px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      display: none;
+      white-space: pre-line;
+    }
+
+    .feedback.show { display: block; }
+
+    .feedback.ok {
+      background: var(--ok-soft);
+      border-color: #b6efe7;
+      color: #0f4c47;
+    }
+
+    .feedback.warn {
+      background: var(--warn-soft);
+      border-color: #f7d8b0;
+      color: #7a3b00;
+    }
+
+    .feedback.info {
+      background: #f8fafc;
+      border-color: var(--line);
+      color: #334155;
+    }
+
+    .actions {
+      position: sticky;
+      bottom: 12px;
+      z-index: 10;
+      margin-top: 24px;
+    }
+
+    .actions-inner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    button.primary:hover { filter: brightness(1.05); }
+
+    button.secondary {
+      background: #eef2f7;
+      color: #334155;
+    }
+
+    button.secondary:hover { background: #e5ebf3; }
+
+    .progress {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .result-card {
+      padding: 24px;
+      margin-top: 24px;
+      display: none;
+    }
+
+    .result-card.show { display: block; }
+
+    .highlight-box {
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--accent-soft);
+      border: 1px solid #cfe0ff;
+      margin-top: 16px;
+    }
+
+    .strong-text {
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .grow-text {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .error {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .error.show { display: block; }
+
+    .footer-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      h1 { font-size: 28px; }
+      .actions-inner { align-items: stretch; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Самодиагностика: Контроль и обратная связь</h1>
+      <p>Перед вами короткая диагностика того, как вы как руководитель используете контроль и обратную связь: умеете ли держать структуру контрольной встречи, видеть отклонения вовремя, обсуждать конкретное поведение и доводить разговор до реальных изменений в действиях сотрудника.</p>
+      <div class="meta">
+        <div class="chip">16 вопросов</div>
+        <div class="chip">Ситуации и кейсы</div>
+        <div class="chip">Мгновенная обратная связь</div>
+        <div class="chip">Итоговые рекомендации</div>
+      </div>
+    </section>
+
+    <form id="testForm" novalidate></form>
+
+    <div class="actions">
+      <div class="actions-inner">
+        <div class="progress" id="progressText">Отвечено: 0 из 16</div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="button" class="secondary" id="resetBtn">Сбросить ответы</button>
+          <button type="button" class="primary" id="submitBtn">Показать рекомендации</button>
+        </div>
+      </div>
+      <div id="errorBox" class="error">Ответьте на все вопросы, прежде чем смотреть результат.</div>
+    </div>
+
+    <section id="resultCard" class="result-card"></section>
+  </div>
+
+  <script>
+    const testData = {
+      test_id: "control_feedback_progress_formula_v1",
+      title: "Самодиагностика: Контроль и обратная связь",
+      scoring_model: {
+        objective_max_score: 24,
+        behavioral_max_score: 20,
+        objective_weight: 0.7,
+        behavioral_weight: 0.3
+      },
+      result_profiles: [
+        {
+          id: "level_1",
+          min: 0,
+          max: 39,
+          title: "Контроль и обратная связь у вас пока чаще работают как реакция, а не как система прогресса",
+          summary: "Скорее всего, контроль у вас местами запаздывает или сводится к сверке статуса, а обратная связь часто недотягивается до изменения поведения сотрудника. Из-за этого инструменты вроде бы есть, но их влияние на прогресс подчиненного пока слабее, чем могло бы быть.",
+          strengths_text: "Сильная сторона в том, что вы, вероятно, уже понимаете значимость контроля и не считаете обратную связь пустой формальностью.",
+          growth_text: "Зона роста — превратить контроль в инструмент своевременной корректировки, а обратную связь — в разговор о поведении, последствиях и следующих действиях. Вам стоит записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного», чтобы сделать эти инструменты реально работающими.",
+          cta: "Рекомендуем записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного»."
+        },
+        {
+          id: "level_2",
+          min: 40,
+          max: 59,
+          title: "Базовая логика уже есть, но применяется нестабильно",
+          summary: "Вы уже понимаете, что контроль — это не надзор, а обратная связь — не оценка личности, но на практике можете терять структуру встречи, поздно включаться или недоводить разговор до конкретных действий. В результате отдельные беседы и проверки получаются сильными, а часть — нет.",
+          strengths_text: "Сильная сторона в том, что вы уже видите в контроле и обратной связи не только дисциплину, но и управленческую ценность.",
+          growth_text: "Зона роста — сделать практику устойчивой: лучше держать структуру контрольной встречи, своевременнее говорить о поведении и сильнее переводить разговор в конкретные изменения действий сотрудника. Вам стоит записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного», чтобы усилить эту систему.",
+          cta: "Рекомендуем записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного»."
+        },
+        {
+          id: "level_3",
+          min: 60,
+          max: 74,
+          title: "У вас уже есть рабочая база по контролю и обратной связи",
+          summary: "Вы уже умеете видеть, где именно у сотрудника или задачи возникает отклонение, и в ряде случаев хорошо проводите контроль и разговор о поведении. Это сильная база, но под нагрузкой вы все еще можете упрощать структуру встречи или недодавать конкретики в развивающей обратной связи.",
+          strengths_text: "Сильная сторона в том, что вы уже используете контроль и обратную связь как инструменты управления, а не просто как формальную обязанность руководителя.",
+          growth_text: "Зона роста — усилить точность, своевременность и влияние этих инструментов на реальный прогресс сотрудника. Вам стоит записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного», чтобы сделать эту практику еще сильнее и устойчивее.",
+          cta: "Рекомендуем записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного»."
+        },
+        {
+          id: "level_4",
+          min: 75,
+          max: 100,
+          title: "У вас сильная база управленческого контроля и обратной связи",
+          summary: "Скорее всего, вы уже умеете использовать контроль и обратную связь не как давление, а как инструмент продвижения к результату и развития сотрудника. Это сильная база, но даже на этом уровне легко терять тонкость в сложных разговорах и недооценивать, насколько важна своевременность и точность формулировок.",
+          strengths_text: "Сильная сторона в том, что вы уже связываете контроль, обратную связь и изменение поведения в одну управленческую логику.",
+          growth_text: "Зона роста — сделать этот навык еще более тонким, устойчивым и сильным в эмоционально сложных рабочих диалогах и неоднозначных ситуациях. Вам стоит записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного», чтобы усилить эту компетенцию на более зрелом уровне.",
+          cta: "Рекомендуем записаться на тренинг «Контроль и обратная связь: формула прогресса подчиненного»."
+        }
+      ],
+      questions: [
+        {
+          id: "Q01",
+          section_title: "Блок 1. Ситуации и выбор управленческого действия",
+          question_type: "single_choice",
+          question_text: "Руководитель говорит: «Контроль нужен в основном затем, чтобы сотрудники не расслаблялись и не косячили». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это верно, потому что главная функция контроля — держать людей в тонусе и дисциплине." },
+            { id: "B", text: "Это верно только для слабых сотрудников, а с сильными контроль почти не нужен." },
+            { id: "C", text: "Это слишком узкое понимание: сильный контроль нужен не только для давления, а чтобы понять факт, отклонения и нужные корректировки." },
+            { id: "D", text: "Это неверно, потому что контроль вообще мешает зрелым сотрудникам и разрушает доверие." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Это бытовое понимание контроля, но не управленческое.",
+            B: "Сильным сотрудникам контроль тоже нужен, просто формат может быть другим.",
+            C: "Верно. Сильный контроль нужен, чтобы понять факт, отклонения и нужные корректировки.",
+            D: "Отказ от контроля не делает управление сильнее."
+          }
+        },
+        {
+          id: "Q02",
+          question_type: "single_choice",
+          question_text: "Руководитель запускает новую задачу и до старта проверяет, хватает ли людей, бюджета, материалов и исходных данных. Какой вид контроля здесь проявляется сильнее всего?",
+          options: [
+            { id: "A", text: "Предварительный контроль." },
+            { id: "B", text: "Промежуточный контроль." },
+            { id: "C", text: "Итоговый контроль." },
+            { id: "D", text: "Корректирующая обратная связь." }
+          ],
+          correct_answer: "A",
+          points: 2,
+          answer_feedback: {
+            A: "Верно. Это проверка ресурсов до начала исполнения.",
+            B: "Промежуточный делается уже по ходу движения.",
+            C: "Итоговый применяется после завершения работы.",
+            D: "Обратная связь — не вид контроля."
+          }
+        },
+        {
+          id: "Q03",
+          question_type: "single_choice",
+          question_text: "На контрольной встрече руководитель сразу спрашивает: «Почему у нас все опять не так?» — еще до обсуждения фактического статуса и ожиданий по плану. Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это хороший ход, потому что руководитель сразу фокусирует команду на проблемах." },
+            { id: "B", text: "Это сильный способ экономить время, если команда уже знает план." },
+            { id: "C", text: "Это допустимо, если сотрудники зрелые и сами восстановят общую картину." },
+            { id: "D", text: "Это слабый ход, потому что разговор о проблемах без фиксации статуса и плана быстро превращается в хаотичное обсуждение." }
+          ],
+          correct_answer: "D",
+          points: 2,
+          answer_feedback: {
+            A: "Проблемы без рамки статуса и ожиданий часто обсуждаются в воздухе.",
+            B: "Экономия здесь мнимая.",
+            C: "Зрелость команды не отменяет структуры встречи.",
+            D: "Верно. Сильнее идти от статуса и плана к проблемам, а не наоборот."
+          }
+        },
+        {
+          id: "Q04",
+          question_type: "single_choice",
+          question_text: "На промежуточной точке стало понятно, что задача идет с отклонением. Какой следующий шаг руководителя выглядит сильнее?",
+          options: [
+            { id: "A", text: "Дождаться финального срока, чтобы не вмешиваться слишком рано." },
+            { id: "B", text: "Обсудить причины отклонения, решить, как корректировать действия, и договориться о плане до следующей контрольной точки." },
+            { id: "C", text: "Сразу забрать задачу себе, чтобы гарантированно успеть." },
+            { id: "D", text: "Попросить сотрудника чаще писать статусы, не разбирая суть проблемы." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Это перенос проблемы в более дорогую точку.",
+            B: "Верно. Сильнее разобрать отклонение и договориться о корректировках до следующей точки.",
+            C: "Иногда это крайняя мера, но не первый сильный ход.",
+            D: "Частота обновлений не заменяет анализа и корректировки."
+          }
+        },
+        {
+          id: "Q05",
+          question_type: "single_choice",
+          question_text: "Руководитель хочет дать сотруднику обратную связь и начинает так: «Ты вечно все делаешь безответственно». Какой дефект здесь наиболее очевиден первым?",
+          options: [
+            { id: "A", text: "Руководитель слишком мягко обозначил проблему." },
+            { id: "B", text: "Руководитель слишком быстро перешел к будущим действиям." },
+            { id: "C", text: "Руководитель обсуждает личность, а не конкретное поведение сотрудника." },
+            { id: "D", text: "Руководитель слишком поздно дает обратную связь." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Проблема тут не в мягкости.",
+            B: "До будущих действий он еще вообще не дошел.",
+            C: "Верно. Сильная обратная связь обсуждает поведение, а не личность.",
+            D: "Про своевременность по этой фразе нельзя судить как о главном дефекте."
+          }
+        },
+        {
+          id: "Q06",
+          question_type: "single_choice",
+          question_text: "Руководитель говорит сотруднику: «Вчера на звонке ты дважды перебил клиента и резко ответил на его вопрос. После этого разговор зашел в тупик». Какой принцип обратной связи здесь проявлен сильнее всего?",
+          options: [
+            { id: "A", text: "Баланс критики и похвалы." },
+            { id: "B", text: "Фокус на конкретных фактах поведения и их последствиях." },
+            { id: "C", text: "Делегирование ответственности за анализ сотруднику." },
+            { id: "D", text: "Смягчение разговора за счет общих формулировок." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Баланс может быть важен, но здесь проявлен не он.",
+            B: "Верно. Здесь есть и конкретное поведение, и его последствия.",
+            C: "Это другая логика разговора.",
+            D: "Здесь как раз нет размытости."
+          }
+        },
+        {
+          id: "Q07",
+          question_type: "single_choice",
+          question_text: "Руководитель копит раздражение две недели и только потом выдает сотруднику длинную претензию сразу по нескольким эпизодам. Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это сильнее, чем обратная связь сразу, потому что руководитель собрал больше материала." },
+            { id: "B", text: "Это нормально, если сотрудник действительно ошибался несколько раз подряд." },
+            { id: "C", text: "Это полезно, потому что сильный эмоциональный эффект ускоряет изменение поведения." },
+            { id: "D", text: "Это слабая практика, потому что обратная связь должна быть своевременной и опираться на конкретные ситуации, а не на накопленное раздражение." }
+          ],
+          correct_answer: "D",
+          points: 2,
+          answer_feedback: {
+            A: "«Больше материала» не оправдывает поздний и перегруженный разговор.",
+            B: "Повторяемость ошибки не делает такой формат сильным.",
+            C: "Эмоциональный удар редко повышает качество осознания.",
+            D: "Верно. Сильнее говорить своевременно и на основе конкретных эпизодов."
+          }
+        },
+        {
+          id: "Q08",
+          question_type: "single_choice",
+          question_text: "После описания ситуации сотрудник говорит: «Подождите, я вообще не понял, что именно, по-вашему, было не так». Какой ход руководителя выглядит сильнее?",
+          options: [
+            { id: "A", text: "Повторить оценку жестче, чтобы сотрудник наконец понял серьезность ситуации." },
+            { id: "B", text: "Перейти сразу к требованию изменить поведение, не застревая в объяснениях." },
+            { id: "C", text: "Вернуться к описанию контекста, действий и результата так, чтобы появилось разделяемое понимание ситуации." },
+            { id: "D", text: "Завершить разговор, потому что сотрудник явно не готов к обратной связи." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Жесткость не заменяет ясности.",
+            B: "Без общего понимания договоренность о дальнейшем поведении будет слабой.",
+            C: "Верно. Сильнее восстановить разделяемое понимание контекста, действия и результата.",
+            D: "Это слишком ранний выход из разговора."
+          }
+        },
+        {
+          id: "Q09",
+          question_type: "single_choice",
+          question_text: "Руководитель описал ситуацию сотруднику и видит, что тот начал объяснять свои мотивы: «Да, я сказал резко, но заказчик сам меня вывел». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это нормальная возможная реакция сотрудника, и задача руководителя — не потерять конструктивный фокус разговора." },
+            { id: "B", text: "Это означает, что дальше разговаривать бесполезно." },
+            { id: "C", text: "Это признак того, что сотрудник точно не примет обратную связь." },
+            { id: "D", text: "Это хороший сигнал: значит можно сразу переходить к похвале, чтобы снять напряжение." }
+          ],
+          correct_answer: "A",
+          points: 2,
+          answer_feedback: {
+            A: "Верно. Объяснение своих мотивов — нормальная реакция, а не конец разговора.",
+            B: "Это слишком быстрый отказ от управления ситуацией.",
+            C: "Такой вывод пока преждевременен.",
+            D: "Напряжение можно снизить, но не ценой потери сути разговора."
+          }
+        },
+        {
+          id: "Q10",
+          question_type: "single_choice",
+          question_text: "Руководитель говорит сотруднику: «Ты согласен, что в следующий раз стоит строить такой разговор с клиентом иначе?» Какой шаг алгоритма обратной связи здесь проявляется сильнее?",
+          options: [
+            { id: "A", text: "Наблюдение." },
+            { id: "B", text: "Описание." },
+            { id: "C", text: "Реакция." },
+            { id: "D", text: "Дальнейшие действия." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Наблюдение — это внутренняя работа руководителя до разговора.",
+            B: "Описание — это контекст, действие и результат.",
+            C: "Верно. Здесь руководитель проверяет согласие сотрудника с увиденным.",
+            D: "До конкретных действий здесь разговор еще не дошел."
+          }
+        },
+        {
+          id: "Q11",
+          question_type: "single_choice",
+          question_text: "Руководитель хочет завершить разговор корректирующей обратной связи максимально сильно. Какой ход выглядит сильнее?",
+          options: [
+            { id: "A", text: "Подвести сотрудника к конкретному следующему действию и договориться, что именно он сделает после разговора." },
+            { id: "B", text: "Еще раз подробно объяснить, насколько руководитель недоволен поведением сотрудника." },
+            { id: "C", text: "Закончить разговор общей фразой: «Просто впредь работай профессиональнее»." },
+            { id: "D", text: "Перевести разговор на более общую тему отношения сотрудника к компании." }
+          ],
+          correct_answer: "A",
+          points: 2,
+          answer_feedback: {
+            A: "Верно. Сильное завершение — договоренность о конкретном следующем действии.",
+            B: "Это усиливает эмоциональный фон, но не обязательно меняет поведение.",
+            C: "Это пожелание, а не управляемое завершение разговора.",
+            D: "Это уводит разговор в сторону от конкретного поведения."
+          }
+        },
+        {
+          id: "Q12",
+          question_type: "single_choice",
+          question_text: "Руководитель хочет дать поддерживающую обратную связь по предложению сотрудника, которое ускоряет работу команды на два дня и снижает количество ошибок. Какой фокус выглядит сильнее?",
+          options: [
+            { id: "A", text: "Сказать только: «Молодец, хороший подход»." },
+            { id: "B", text: "Отметить конкретные действия сотрудника и показать, какой полезный результат это дает для команды и процесса." },
+            { id: "C", text: "Ограничиться благодарностью, чтобы не создавать ощущения избранности." },
+            { id: "D", text: "Перевести разговор сразу в обсуждение новой задачи, не задерживаясь на успехе." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Похвала есть, но она слишком общая.",
+            B: "Верно. Сильнее подчеркнуть конкретные действия и понятный результат для команды.",
+            C: "Осторожность понятна, но здесь она ослабляет эффект подкрепления.",
+            D: "Так легко потерять закрепляющий эффект сильной обратной связи."
+          }
+        },
+        {
+          id: "Q13",
+          section_title: "Блок 2. Самооценка",
+          question_type: "likert_scale",
+          question_text: "В контрольных встречах я не ограничиваюсь вопросом «ну что там?», а последовательно прохожу через статус, план, проблемы, решения и следующий участок работы.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть риск, что контроль у вас чаще выглядит как спонтанная сверка, а не как инструмент корректировки.",
+            "3": "База есть, но, вероятно, не всегда превращается в устойчивую структуру встречи.",
+            "4-5": "Это сильная практика, если вы реально удерживаете логику встречи, а не просто знаете ее."
+          }
+        },
+        {
+          id: "Q14",
+          question_type: "likert_scale",
+          question_text: "Когда я даю обратную связь, я говорю о конкретном поведении и последствиях, а не обобщаю человека целиком.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть высокий риск, что ваши разговоры сотрудник воспринимает как оценку себя, а не как помощь в изменении поведения.",
+            "3": "Понимание уже есть, но в реальности вы, вероятно, не всегда удерживаете конкретику.",
+            "4-5": "Это сильная база, если вы умеете держать разговор в плоскости поведения даже в сложных ситуациях."
+          }
+        },
+        {
+          id: "Q15",
+          question_type: "likert_scale",
+          question_text: "Я стараюсь давать обратную связь своевременно, а не копить раздражение до момента, когда разговор становится тяжелее и жестче.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть риск, что вы включаетесь слишком поздно, когда связь между поступком и разговором уже ослабла.",
+            "3": "База есть, но пока вы, вероятно, не всегда успеваете говорить в нужный момент.",
+            "4-5": "Это сильный навык, если вы даете обратную связь близко к событию и без накопления лишних эмоций."
+          }
+        },
+        {
+          id: "Q16",
+          question_type: "likert_scale",
+          question_text: "После обсуждения проблемы или успеха я стараюсь договориться о конкретном следующем действии сотрудника, а не заканчивать разговор общей моралью.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть риск, что ваши разговоры звучат правильно, но слабо влияют на будущее поведение сотрудника.",
+            "3": "База есть, но конкретизация следующих действий пока может происходить не всегда.",
+            "4-5": "Это сильная привычка, если вы реально переводите обратную связь в следующий шаг."
+          }
+        }
+      ]
+    };
+
+    const form = document.getElementById("testForm");
+    const resultCard = document.getElementById("resultCard");
+    const progressText = document.getElementById("progressText");
+    const errorBox = document.getElementById("errorBox");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function feedbackClass(question, selectedId) {
+      if (question.question_type === "likert_scale") {
+        const num = Number(selectedId);
+        if (num >= 4) return "ok";
+        if (num === 3) return "info";
+        return "warn";
+      }
+      return selectedId === question.correct_answer ? "ok" : "warn";
+    }
+
+    function getLikertFeedback(question, selectedId) {
+      const n = Number(selectedId);
+      if (n <= 2) return question.answer_feedback["1-2"];
+      if (n === 3) return question.answer_feedback["3"];
+      return question.answer_feedback["4-5"];
+    }
+
+    function getFeedbackText(question, selectedId) {
+      if (question.question_type === "likert_scale") {
+        return getLikertFeedback(question, selectedId);
+      }
+      return question.answer_feedback[selectedId] || "";
+    }
+
+    function createQuestionCard(question, index) {
+      const card = document.createElement("section");
+      card.className = "card";
+      card.dataset.questionId = question.id;
+
+      const sectionTitle = question.section_title
+        ? `<div class="section-title">${escapeHtml(question.section_title)}</div>`
+        : "";
+
+      const optionsHtml = question.options.map(opt => `
+        <label class="option">
+          <input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(opt.id)}" />
+          <span class="option-id">${escapeHtml(opt.id)}.</span>
+          ${escapeHtml(opt.text)}
+        </label>
+      `).join("");
+
+      card.innerHTML = `
+        ${sectionTitle}
+        <div class="q-head">
+          <div class="q-num">${index + 1}</div>
+          <div>
+            <h3>${escapeHtml(question.question_text)}</h3>
+          </div>
+        </div>
+        <div class="options">${optionsHtml}</div>
+        <div class="feedback" id="feedback-${escapeHtml(question.id)}"></div>
+      `;
+      return card;
+    }
+
+    function renderForm() {
+      form.innerHTML = "";
+      testData.questions.forEach((q, i) => {
+        form.appendChild(createQuestionCard(q, i));
+      });
+
+      form.addEventListener("change", (e) => {
+        const target = e.target;
+        if (!(target instanceof HTMLInputElement)) return;
+
+        const questionId = target.name;
+        const question = testData.questions.find(q => q.id === questionId);
+        if (!question) return;
+
+        const feedbackEl = document.getElementById(`feedback-${questionId}`);
+        const selectedId = target.value;
+        const text = getFeedbackText(question, selectedId);
+        const cls = feedbackClass(question, selectedId);
+
+        feedbackEl.textContent = text;
+        feedbackEl.className = `feedback show ${cls}`;
+        updateProgress();
+      });
+    }
+
+    function getAnswers() {
+      const answers = {};
+      testData.questions.forEach(q => {
+        const checked = form.querySelector(`input[name="${q.id}"]:checked`);
+        answers[q.id] = checked ? checked.value : null;
+      });
+      return answers;
+    }
+
+    function updateProgress() {
+      const answers = getAnswers();
+      const answered = Object.values(answers).filter(Boolean).length;
+      progressText.textContent = `Отвечено: ${answered} из ${testData.questions.length}`;
+    }
+
+    function allAnswered(answers) {
+      return Object.values(answers).every(Boolean);
+    }
+
+    function findProfile(score) {
+      return testData.result_profiles.find(p => score >= p.min && score <= p.max);
+    }
+
+    function calculateResult() {
+      const answers = getAnswers();
+
+      if (!allAnswered(answers)) {
+        errorBox.classList.add("show");
+        resultCard.classList.remove("show");
+        return;
+      }
+
+      errorBox.classList.remove("show");
+
+      let objectiveScore = 0;
+      let behavioralScore = 0;
+
+      testData.questions.forEach(q => {
+        const answer = answers[q.id];
+        if (q.question_type === "likert_scale") {
+          behavioralScore += Number(q.points_map[answer] || 0);
+        } else {
+          objectiveScore += answer === q.correct_answer ? q.points : 0;
+        }
+      });
+
+      const objectivePct = Math.round((objectiveScore / testData.scoring_model.objective_max_score) * 100);
+      const behavioralPct = Math.round((behavioralScore / testData.scoring_model.behavioral_max_score) * 100);
+      const overallIndex = Math.round(
+        testData.scoring_model.objective_weight * objectivePct +
+        testData.scoring_model.behavioral_weight * behavioralPct
+      );
+
+      const profile = findProfile(overallIndex);
+
+      resultCard.innerHTML = `
+        <h2>Ваш результат: ${escapeHtml(profile.title)}</h2>
+        <p>${escapeHtml(profile.summary)}</p>
+
+        <div class="highlight-box">
+          <p><span class="strong-text">Сильная сторона.</span> ${escapeHtml(profile.strengths_text)}</p>
+          <p style="margin-bottom:0;"><span class="grow-text">Зона роста.</span> ${escapeHtml(profile.growth_text)}</p>
+        </div>
+
+        <p class="footer-note">${escapeHtml(profile.cta)}</p>
+      `;
+
+      resultCard.classList.add("show");
+      resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetTest() {
+      form.reset();
+      document.querySelectorAll(".feedback").forEach(el => {
+        el.className = "feedback";
+        el.textContent = "";
+      });
+      errorBox.classList.remove("show");
+      resultCard.classList.remove("show");
+      resultCard.innerHTML = "";
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    submitBtn.addEventListener("click", calculateResult);
+    resetBtn.addEventListener("click", resetTest);
+
+    renderForm();
+    updateProgress();
+  </script>
+</body>
+</html>
